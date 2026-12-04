@@ -6,6 +6,7 @@ import tasksRouter from './routes/tasks.js';
 import projectsRouter from './routes/projects.js';
 import membersRouter from './routes/members.js';
 import analyticsRouter from './routes/analytics.js';
+import authRouter, { requireAuth } from './routes/auth.js';
 
 dotenv.config();
 
@@ -55,16 +56,19 @@ app.get('/', (req, res) => {
 });
 
 // Mount routes on both /api/* and /* for flexibility
-app.use('/api/tasks', tasksRouter);
-app.use('/tasks', tasksRouter);
+app.use('/api/auth', authRouter);
+app.use('/auth', authRouter);
 
-app.use('/api/projects', projectsRouter);
-app.use('/projects', projectsRouter);
+app.use('/api/tasks', requireAuth, tasksRouter);
+app.use('/tasks', requireAuth, tasksRouter);
 
-app.use('/api/members', membersRouter);
-app.use('/members', membersRouter);
+app.use('/api/projects', requireAuth, projectsRouter);
+app.use('/projects', requireAuth, projectsRouter);
 
-app.use('/api/analytics', analyticsRouter);
-app.use('/analytics', analyticsRouter);
+app.use('/api/members', requireAuth, membersRouter);
+app.use('/members', requireAuth, membersRouter);
+
+app.use('/api/analytics', requireAuth, analyticsRouter);
+app.use('/analytics', requireAuth, analyticsRouter);
 
 export default app;

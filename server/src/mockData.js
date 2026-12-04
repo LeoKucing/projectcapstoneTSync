@@ -1,8 +1,14 @@
+import { hashPassword } from './utils/auth.js';
+
+const DEFAULT_DEMO_PASSWORD_HASH = hashPassword('tsync123');
+
 export const initialMembers = [
   {
     id: "mem-1",
     name: "Alex Pratama",
     email: "alex@tsync.io",
+    passwordHash: DEFAULT_DEMO_PASSWORD_HASH,
+    hasAccount: true,
     avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
     role: "Product Lead",
     department: "Product"
@@ -11,6 +17,8 @@ export const initialMembers = [
     id: "mem-2",
     name: "Sarah Jenkins",
     email: "sarah@tsync.io",
+    passwordHash: DEFAULT_DEMO_PASSWORD_HASH,
+    hasAccount: true,
     avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80",
     role: "Senior UI/UX Designer",
     department: "Design"
@@ -19,6 +27,8 @@ export const initialMembers = [
     id: "mem-3",
     name: "Rian Hidayat",
     email: "rian@tsync.io",
+    passwordHash: DEFAULT_DEMO_PASSWORD_HASH,
+    hasAccount: true,
     avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
     role: "Fullstack Engineer",
     department: "Engineering"
@@ -27,6 +37,8 @@ export const initialMembers = [
     id: "mem-4",
     name: "Maya Putri",
     email: "maya@tsync.io",
+    passwordHash: DEFAULT_DEMO_PASSWORD_HASH,
+    hasAccount: true,
     avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80",
     role: "QA & Testing Specialist",
     department: "Quality Assurance"

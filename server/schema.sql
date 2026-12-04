@@ -12,9 +12,12 @@ CREATE TABLE members (
     id VARCHAR(50) PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     email VARCHAR(150) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    has_account BOOLEAN DEFAULT true,
     avatar VARCHAR(255),
     role VARCHAR(50) DEFAULT 'Member',
     department VARCHAR(50) DEFAULT 'Engineering',
+    last_login TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 

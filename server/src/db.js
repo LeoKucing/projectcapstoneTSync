@@ -111,17 +111,46 @@ class LocalStore {
     return this.members;
   }
 
+  findMemberByEmail(email) {
+    if (!email) return null;
+    const normalized = String(email).trim().toLowerCase();
+    return this.members.find(m => m.email?.toLowerCase() === normalized) || null;
+  }
+
+  findMemberById(id) {
+    return this.members.find(m => m.id === id) || null;
+  }
+
   addMember(data) {
     const newMember = {
       id: `mem-${Date.now()}`,
       name: data.name,
-      email: data.email,
+      email: String(data.email).trim().toLowerCase(),
+      passwordHash: data.passwordHash,
+      hasAccount: true,
       avatar: data.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(data.name)}`,
       role: data.role || 'Member',
-      department: data.department || 'Engineering'
+      department: data.department || 'Engineering',
+      lastLogin: null
     };
     this.members.push(newMember);
     return newMember;
+  }
+
+  touchMemberLogin(id) {
+    const member = this.findMemberById(id);
+    if (member) {
+      member.lastLogin = new Date().toISOString();
+    }
+    return member;
+  }
+
+  updateMemberPassword(id, passwordHash) {
+    const member = this.findMemberById(id);
+    if (!member) return null;
+    member.passwordHash = passwordHash;
+    member.hasAccount = true;
+    return member;
   }
 
   getActivities() {
@@ -209,9 +238,12 @@ export async function initDatabase() {
             id VARCHAR(50) PRIMARY KEY,
             name VARCHAR(100) NOT NULL,
             email VARCHAR(150) UNIQUE NOT NULL,
+            password_hash VARCHAR(255) NOT NULL,
+            has_account BOOLEAN DEFAULT true,
             avatar VARCHAR(255),
             role VARCHAR(50) DEFAULT 'Member',
             department VARCHAR(50) DEFAULT 'Engineering',
+            last_login TIMESTAMP WITH TIME ZONE,
             created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
           );
           CREATE TABLE IF NOT EXISTS projects (
@@ -261,9 +293,9 @@ export async function initDatabase() {
         // Seed initial data into PostgreSQL
         for (const m of initialMembers) {
           await client.query(
-            `INSERT INTO members (id, name, email, avatar, role, department) 
-             VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING`,
-            [m.id, m.name, m.email, m.avatar, m.role, m.department]
+            `INSERT INTO members (id, name, email, password_hash, has_account, avatar, role, department) 
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING`,
+            [m.id, m.name, m.email, m.passwordHash, true, m.avatar, m.role, m.department]
           );
         }
         for (const p of initialProjects) {
@@ -281,6 +313,21 @@ export async function initDatabase() {
           );
         }
         console.log('[Tsync DB] Seed data inserted into PostgreSQL.');
+    } else {
+      // Ensure existing PostgreSQL members table has account columns
+      await client.query(`
+        ALTER TABLE members ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255);
+        ALTER TABLE members ADD COLUMN IF NOT EXISTS has_account BOOLEAN DEFAULT true;
+        ALTER TABLE members ADD COLUMN IF NOT EXISTS last_login TIMESTAMP WITH TIME ZONE;
+      `);
+      // Backfill any existing member without a password_hash so every user has an account
+      const defaultHash = initialMembers[0]?.passwordHash;
+      if (defaultHash) {
+        await client.query(
+          `UPDATE members SET password_hash = $1, has_account = true WHERE password_hash IS NULL`,
+          [defaultHash]
+        );
+      }
     }
     client.release();
   } catch (err) {
