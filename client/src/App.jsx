@@ -10,9 +10,12 @@ import TaskModal from './components/TaskModal';
 import ProjectModal from './components/ProjectModal';
 import HealthModal from './components/HealthModal';
 import Toast from './components/Toast';
+import LoginPage from './components/LoginPage';
 import { api } from './api';
 
 export default function App() {
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(true);
   const [theme, setTheme] = useState(() => localStorage.getItem('tsync_theme') || 'dark');
   const [currentView, setCurrentView] = useState('board');
   const [tasks, setTasks] = useState([]);
@@ -52,8 +55,27 @@ export default function App() {
     setTimeout(() => setToast(null), 3500);
   };
 
-  // Initial Data Fetch
+  // Check existing session on mount
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const user = await api.getMe();
+        if (active && user) {
+          setCurrentUser(user);
+        }
+      } finally {
+        if (active) setAuthChecking(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Initial Data Fetch (only when authenticated)
   const loadData = async () => {
+    if (!currentUser) return;
     try {
       const [fetchedTasks, fetchedProjects, fetchedMembers, fetchedActivities, fetchedHealth] = await Promise.all([
         api.getTasks(activeProject?.id || 'all'),
@@ -74,8 +96,10 @@ export default function App() {
   };
 
   useEffect(() => {
-    loadData();
-  }, [activeProject]);
+    if (currentUser) {
+      loadData();
+    }
+  }, [activeProject, currentUser]);
 
   // Keyboard shortcut listener
   useEffect(() => {
@@ -158,9 +182,35 @@ export default function App() {
   const handleAddMember = async (memberData) => {
     const newMember = await api.addMember(memberData);
     setMembers(prev => [...prev, newMember]);
-    showToast(`Added ${newMember.name} to Tsync team`);
+    showToast(`Added ${newMember.name} & created login account`);
     loadData();
   };
+
+  const handleLoginSuccess = (user) => {
+    setCurrentUser(user);
+    showToast(`Selamat datang, ${user.name}!`);
+  };
+
+  const handleLogout = () => {
+    api.logout();
+    setCurrentUser(null);
+    setTasks([]);
+    setProjects([]);
+    setMembers([]);
+    setActivities([]);
+  };
+
+  if (authChecking) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#1D4FD7] text-white font-sans">
+        <div className="text-sm font-medium animate-pulse">Memeriksa sesi akun TSync...</div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return <LoginPage onLoginSuccess={handleLoginSuccess} />;
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-[#0B0F19] text-gray-900 dark:text-gray-100 flex flex-col font-sans transition-colors duration-200">
@@ -176,6 +226,8 @@ export default function App() {
         setActiveProject={setActiveProject}
         health={health}
         onOpenHealthModal={() => setHealthModalOpen(true)}
+        currentUser={currentUser}
+        onLogout={handleLogout}
       />
 
       {/* Main Content Area: Sidebar + Active View */}

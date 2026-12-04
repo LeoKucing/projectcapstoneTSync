@@ -1,20 +1,39 @@
 import React, { useState } from 'react';
-import { Users, Mail, Briefcase, Plus, CheckCircle, Clock } from 'lucide-react';
+import { Users, Mail, Plus, CheckCircle, Clock, ShieldCheck, Lock } from 'lucide-react';
 
 export default function TeamMembers({ members, tasks, onAddMember }) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState('Frontend Engineer');
   const [department, setDepartment] = useState('Engineering');
+  const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!name || !email) return;
-    onAddMember({ name, email, role, department });
-    setName('');
-    setEmail('');
-    setShowAddModal(false);
+    setFormError('');
+    if (!name || !email || !password) {
+      setFormError('Nama, email, dan password akun wajib diisi.');
+      return;
+    }
+    if (password.length < 6) {
+      setFormError('Password akun minimal 6 karakter.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await onAddMember({ name, email, password, role, department });
+      setName('');
+      setEmail('');
+      setPassword('');
+      setShowAddModal(false);
+    } catch (err) {
+      setFormError(err.message || 'Gagal menambahkan anggota.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -70,6 +89,10 @@ export default function TeamMembers({ members, tasks, onAddMember }) {
                     {member.email}
                   </p>
                 </div>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                  <ShieldCheck className="w-3 h-3" />
+                  Akun Aktif
+                </span>
               </div>
 
               <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 dark:border-gray-700/60 text-xs">
@@ -101,8 +124,14 @@ export default function TeamMembers({ members, tasks, onAddMember }) {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 p-6 space-y-4 animate-in fade-in zoom-in-95">
             <h3 className="text-lg font-bold text-gray-900 dark:text-white">
-              Invite Team Member
+              Invite Team Member & Create Account
             </h3>
+
+            {formError && (
+              <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-xs text-rose-600 dark:text-rose-400 font-medium">
+                {formError}
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-3">
               <div>
@@ -135,6 +164,24 @@ export default function TeamMembers({ members, tasks, onAddMember }) {
 
               <div>
                 <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                  Account Password (min. 6 karakter)
+                </label>
+                <div className="relative">
+                  <Lock className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    placeholder="Password login anggota"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full pl-8 pr-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">
                   Role / Position
                 </label>
                 <input
@@ -156,9 +203,10 @@ export default function TeamMembers({ members, tasks, onAddMember }) {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white shadow-sm"
+                  disabled={submitting}
+                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 disabled:opacity-60 text-white shadow-sm"
                 >
-                  Add Collaborator
+                  {submitting ? 'Creating...' : 'Add Collaborator'}
                 </button>
               </div>
             </form>

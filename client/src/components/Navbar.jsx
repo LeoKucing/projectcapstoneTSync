@@ -8,7 +8,9 @@ import {
   Database, 
   CheckCircle2, 
   SlidersHorizontal,
-  ChevronDown
+  ChevronDown,
+  LogOut,
+  ShieldCheck
 } from 'lucide-react';
 
 export default function Navbar({ 
@@ -21,10 +23,13 @@ export default function Navbar({
   projects,
   setActiveProject,
   health,
-  onOpenHealthModal
+  onOpenHealthModal,
+  currentUser,
+  onLogout
 }) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProjectDropdown, setShowProjectDropdown] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
 
   const notifications = [
     { id: 1, title: 'Sprint 1 deadline in 2 days', time: '10m ago', unread: true },
@@ -163,13 +168,70 @@ export default function Navbar({
           )}
         </div>
 
-        {/* User Avatar */}
-        <div className="flex items-center gap-2 pl-2 border-l border-gray-200 dark:border-gray-800">
-          <img
-            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
-            alt="Alex Pratama"
-            className="w-8 h-8 rounded-full object-cover ring-2 ring-brand-500/30"
-          />
+        {/* User Profile Dropdown */}
+        <div className="relative pl-2 border-l border-gray-200 dark:border-gray-800">
+          <button
+            type="button"
+            onClick={() => {
+              setShowProfileMenu(!showProfileMenu);
+              setShowNotifications(false);
+            }}
+            aria-label="Menu profil pengguna"
+            className="flex items-center gap-2 p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-all cursor-pointer"
+          >
+            <img
+              src={currentUser?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
+              alt={currentUser?.name || 'User'}
+              className="w-8 h-8 rounded-full object-cover ring-2 ring-brand-500/30"
+            />
+            <span className="hidden lg:inline text-xs font-semibold text-gray-700 dark:text-gray-200 max-w-[110px] truncate">
+              {currentUser?.name || 'User'}
+            </span>
+            <ChevronDown className="w-3.5 h-3.5 text-gray-400 hidden lg:inline" />
+          </button>
+
+          {showProfileMenu && (
+            <div className="absolute right-0 mt-2 w-64 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-2xl p-3 z-50">
+              <div className="pb-3 mb-2 border-b border-gray-100 dark:border-gray-700">
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src={currentUser?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
+                    alt={currentUser?.name || 'User'}
+                    className="w-10 h-10 rounded-full object-cover ring-2 ring-brand-500/30"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
+                      {currentUser?.name}
+                    </p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                      {currentUser?.email}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-2.5 flex items-center justify-between text-[11px]">
+                  <span className="px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 font-semibold">
+                    {currentUser?.role || 'Member'}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    Akun Aktif
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowProfileMenu(false);
+                  onLogout?.();
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Sign Out / Keluar</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>
